@@ -24,7 +24,8 @@ def print_to_do(message):
         text_list = 'No tasks yet'
     else:
         for i, task in enumerate(to_do_list):
-            text_list += f'Task no. {i + 1}. {task.name}\n'
+            text_list += (f'Task no. {i + 1}. {task.name}\n'
+                          f'{task.day} • {task.time}\n')
     bot.reply_to(message, f"This is your to-do list\n{text_list}")
 
 @bot.message_handler(commands=['start'])
@@ -60,6 +61,7 @@ def answer(message):
     else:
         new_task = Task(message.text)
         to_do_list.append(new_task)
+        print(to_do_list)
         bot.send_message(message.chat.id, f"Added a new task:\n<b>{new_task.name}</b>", parse_mode='HTML')
         keyboard = types.InlineKeyboardMarkup(row_width=4)
         keyboard_buttons = []
@@ -72,6 +74,11 @@ def answer(message):
 @bot.callback_query_handler(func=lambda call: True)
 def day_select(call):
     print(call)
-    to_do_list[-1].day = call.data
+    if len(to_do_list) > 0:
+        to_do_list[-1].day = call.data
+        bot.edit_message_text(f"Scheduled for {call.data}", call.message.chat.id, call.message.message_id)
+    else:
+        pass
+    bot.answer_callback_query(call.id)
 
 bot.polling(non_stop=True, interval=0)
