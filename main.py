@@ -5,6 +5,8 @@ from telebot import types
 BUTTONS = ['New task', 'Tasks']
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 to_do_list = []
+TIME_START = 7
+TIME_END = 21
 
 BOT_API_KEY = os.environ.get('BOT_API_KEY', "")
 bot = telebot.TeleBot(BOT_API_KEY)
@@ -71,7 +73,17 @@ def answer(message):
         keyboard.add(*keyboard_buttons)
         bot.send_message(message.chat.id, "Choose a day", reply_markup=keyboard)
 
-@bot.callback_query_handler(func=lambda call: True)
+        keyboard_time = types.InlineKeyboardMarkup(row_width=5)
+        keyboard_buttons_time = []
+        for time in range(TIME_START, TIME_END + 1):
+            time_str = f"{time}:00"
+            time_btn = types.InlineKeyboardButton(time_str, callback_data=f"time_select{time_str}")
+            keyboard_buttons_time.append(time_btn)
+        keyboard_time.add(*keyboard_buttons_time)
+        bot.send_message(message.chat.id, "Choose a time", reply_markup=keyboard_time)
+
+
+@bot.callback_query_handler(func=lambda call: call.data in WEEKDAYS)
 def day_select(call):
     print(call)
     if len(to_do_list) > 0:
@@ -80,5 +92,15 @@ def day_select(call):
     else:
         pass
     bot.answer_callback_query(call.id)
+    print("Choice of day")
+
+@bot.callback_query_handler(func=lambda call: call.data[0:11] == "time_select")
+def time_select(call):
+    if len(to_do_list) > 0:
+        to_do_list[-1].time = call.data[11:]
+        bot.edit_message_text(f"Scheduled for {call.data[11:]}", call.message.chat.id, call.message.message_id)
+
+    bot.answer_callback_query(call.id)
+    print("Choice of time")
 
 bot.polling(non_stop=True, interval=0)
